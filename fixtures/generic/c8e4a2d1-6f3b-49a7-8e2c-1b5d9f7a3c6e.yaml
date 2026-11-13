@@ -1,0 +1,129 @@
+source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr
+zarr_version: 3
+version: "0.6"
+type: scene
+zipped: false
+transformations:
+  - translation
+  - sequence
+  - affine
+images:
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/CBCT
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/Dose
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/LET
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (w0)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_01)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_03)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_05)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_07)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_09)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_11)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_13)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_15)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_16)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_20)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+  - source: https://radosgw.public.os.wwu.de/s2v/P2A_B6_M2.ome.zarr/MRI_T1_GRE_SP_3D__iso_11min
+      (Week_25)
+    zarr_version: 3
+    type: image
+    zipped: false
+    multiscale: true
+    transformations: []
+    labels: 0
+name: c8e4a2d1-6f3b-49a7-8e2c-1b5d9f7a3c6e.yaml
+testable: true

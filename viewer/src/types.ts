@@ -39,13 +39,23 @@ declare namespace Ome {
     axes: Axis[];
   }
 
+  /** A reference to a named coordinate system, optionally anchored to a path. */
+  type TransformationRef = {
+    name?: string;
+    path?: string | null;
+  };
+
+  /** A `TransformationRef` whose `name` is required, as used by multiscale- and scene-level transformations. */
+  type NamedTransformationRef = TransformationRef & { name: string };
+
   type TransformationMetadata = {
-    input?: string;
-    output?: string;
+    input?: TransformationRef;
+    output?: TransformationRef;
   };
 
   type SceneTransformationMetadata = {
-    input: { path?: string; name: string };
+    input: NamedTransformationRef;
+    output: NamedTransformationRef;
   };
 
   interface Scene {
@@ -56,14 +66,18 @@ declare namespace Ome {
   // TODO
   //Once parsing and transforming is set up, it should be possible to significantly simplify these types
   type IdentityTransformation = { type: "identity" };
-  type ScaleTransformation = { type: "scale"; scale: Array<number> };
-  type TranslationTranformation = { type: "translation"; translation: Array<number> };
+  type ScaleTransformation = { type: "scale"; scale: Array<number> } | { type: "scale"; path: string };
+  type TranslationTranformation =
+    | { type: "translation"; translation: Array<number> }
+    | { type: "translation"; path: string };
   type SequenceTransformation = {
     type: "sequence";
     transformations: Array<CoordinateTransformation>;
   };
-  type RotationTransformation = { type: "rotation"; rotation: Array<Array<number>> };
-  type AffineTransformation = { type: "affine"; affine: Array<Array<number>> };
+  type RotationTransformation =
+    | { type: "rotation"; rotation: Array<Array<number>> }
+    | { type: "rotation"; path: string };
+  type AffineTransformation = { type: "affine"; affine: Array<Array<number>> } | { type: "affine"; path: string };
 
   type CoordinateTransformationType =
     | IdentityTransformation

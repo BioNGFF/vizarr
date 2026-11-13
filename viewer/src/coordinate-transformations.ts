@@ -3,6 +3,17 @@ import { Matrix4 } from "math.gl";
 import { log } from "./logger";
 
 /**
+ * Coordinate transformations may reference their values via an external zarr array
+ * (`{ type, path }`) instead of embedding them inline. Reading that array isn't
+ * implemented yet, so fail clearly rather than crash later on an undefined field.
+ */
+function throwUnsupportedPathTransformation(type: string): never {
+  throw new Error(
+    `Coordinate transformation of type "${type}" references its values via "path" (an external array), which is not yet supported.`,
+  );
+}
+
+/**
  * Convert an array of coordinateTransformations objects to a 16-element
  * plain JS array using Matrix4 linear algebra transformation functions.
  *
@@ -29,6 +40,9 @@ export function coordinateTransformationsToMatrix(
   }
   for (const transform of transforms) {
     if (transform.type === "translation") {
+      if ("path" in transform) {
+        throwUnsupportedPathTransformation(transform.type);
+      }
       const { translation: axisOrderedTranslation } = transform;
       if (axisOrderedTranslation.length !== axes.length) {
         throw new Error("Length of translation array was expected to match length of axes.");
@@ -37,6 +51,9 @@ export function coordinateTransformationsToMatrix(
 
       mat = applyCoordinateTranslationToMatrix(mat, cartesianTranslation);
     } else if (transform.type === "scale") {
+      if ("path" in transform) {
+        throwUnsupportedPathTransformation(transform.type);
+      }
       const { scale: axisOrderedScale } = transform;
       // Add in z dimension needed for Matrix4 scale API.
       if (axisOrderedScale.length !== axes.length) {
@@ -46,6 +63,9 @@ export function coordinateTransformationsToMatrix(
 
       mat = applyCoordinateScalingToMatrix(mat, cartesianTranslation);
     } else if (transform.type === "rotation") {
+      if ("path" in transform) {
+        throwUnsupportedPathTransformation(transform.type);
+      }
       const cartesianRotation = getCartesianMatrixTransformation(axes, transform.rotation);
 
       mat = applyCoordinateRotationToMatrix(mat, cartesianRotation);
@@ -53,6 +73,9 @@ export function coordinateTransformationsToMatrix(
       mat = coordinateTransformationsToMatrix(transform.transformations, axes, mat);
     }
     if (transform.type === "affine") {
+      if ("path" in transform) {
+        throwUnsupportedPathTransformation(transform.type);
+      }
       const cartestianAffine = getCartesianMatrixTransformation(axes, transform.affine);
       const affineMat = new Matrix4(cartestianAffine);
       mat = mat.multiplyLeft(affineMat);
