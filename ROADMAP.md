@@ -14,9 +14,7 @@ In 2026, we aimed to:
 ##### Zarr NGFF Specification Alignment
 
 | Objective    | Status | Notes |
-
 | -------- | ------- | ------ |
-
 | RFC-5 Transformations and Coordinate Systems  |  In progress   | Aligned with 0.6dev3 |
 | RFC-9 Single file zip |  Completed   | |
 | Multi-resolution plate view  |  Completed   | Adding support for multi-resolution in plates |
@@ -25,9 +23,7 @@ In 2026, we aimed to:
 ##### Features
 
 | Objective    | Status | Notes |
-
 | -------- | ------- | ------ |
-
 | Spatial transcriptomics support via Anndata Zarr  |  Completed   |  |
 | Multiple source support |  Completed   | |
 | Regions of interest  |  Completed   | Unplanned work completed by Luca Ance of Roche Institute |
@@ -36,9 +32,7 @@ In 2026, we aimed to:
 ##### Maintenance
 
 | Objective    | Status | Notes |
-
 | -------- | ------- | ------ |
-
 | Publish react component library  |  Completed   |  |
 | Improve error handling and logging |  Completed   | Improved for end user and react component consumers |
 | Reliable build, release, and deployment pipelines  |  Completed   |  |
