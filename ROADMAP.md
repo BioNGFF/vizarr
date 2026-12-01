@@ -1,5 +1,5 @@
 
-# 1. Mission/overview
+# 1. Overview
 
 Vizarr is a lightweight, flexible, and extensible viewer tightly aligned with the [OME Zarr Specification](https://ngff.openmicroscopy.org/index.html). The viewer itself does one thing, well: displays cloud-native bioimages. The plugin ecosystem extends this in a flexibly, and the React component library allows other systems to easily integrate with Vizarr.
 
@@ -50,11 +50,11 @@ Documentation mostly took a back-seat in 2026, and we have yet to publish a mini
 
 It is clear that the work done (or not done) in 2026 lays the groundwork for clear objectives going into 2027.
 
-# 3. Roadmap 2027
+# 3. Roadmap Jan-July 2027
 
 2027 will focus on building on the work we started in 2026, with the aim of completion of a number of key milestones.
 
-### Goals
+## Goals
 
 1. Continued close alignment with most recent OME-NGFF specification version
 2. Continue to expand and develop plugin ecosystem
@@ -63,31 +63,9 @@ It is clear that the work done (or not done) in 2026 lays the groundwork for cle
 5. Prepare for RFC-8 Collections and Extensions
 6. Improve community engagement and responsiveness
 
-##### Objectives
+## Milestones
 
-1. Alignment with most recent OME-NGFF specification
-	1. RFC-4 Axis Orientation
-	2. RFC-3 More axes for thee
-	3. RFC-9 Transformations
-	4. RFC-8 Collections and Extensions groundwork complete
-	5. Alignment with version 0.9 of spec
-	
-2. Continue to expand and develop plugin ecosystem
-	1. SpatialData table and point cloud support
-	
-3. Improve development workflow and integration
-	1. Playwright tests, remote vs local tests.
-	2. Resolve longstanding package dependency issues
-	3. API clean-up and documentation
-	4. Full refactor to parser/adapter architecture
-    
-4. Improve user experience
-	1. Detailed error handling including parsing errors
-	2. UI for adding sources, etc.
-
-### Milestones
-
-For more detail on how we aim to meet the objectives of 2027, you can view the project milestones and associated issues:
+For more detail on how we aim to meet the objectives of 2027, you can view the project milestones and associated tasks:
 
 1. [Fully up-to-date with OME-NGFF 0.9dev](https://github.com/BioNGFF/vizarr/milestone/8)
 2. [Component library production-ready](https://github.com/BioNGFF/vizarr/milestone/9)
