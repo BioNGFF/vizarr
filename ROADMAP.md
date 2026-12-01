@@ -48,6 +48,8 @@ Although a fairly comprehensive automated test suite was developed, it is very s
 
 Documentation mostly took a back-seat in 2026, and we have yet to publish a minimal set of documentation for the end-user and React component library API consumers.
 
+**Section on PRs, reviews, AI?**
+
 It is clear that the work done (or not done) in 2026 lays the groundwork for clear objectives going into 2027.
 
 # 3. Roadmap Jan-July 2027
