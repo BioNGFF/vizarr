@@ -22,6 +22,7 @@ Vizarr is a lightweight, flexible, and extensible viewer tightly aligned with th
 | Objective    | Status | Notes |
 | -------- | ------- | ------ |
 | Spatial transcriptomics support via Anndata Zarr  |  Completed   |  |
+| Support for non-embedded label images  |  Completed   |  |
 | Multiple source support |  Completed   | |
 | Regions of interest  |  Completed   | Unplanned work completed by Luca Ance of Roche Institute |
 | UI modernisation |  Completed   |  |
