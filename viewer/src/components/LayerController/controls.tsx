@@ -1,4 +1,5 @@
 import { Box, Divider, Input, Slider, Typography } from "@mui/material";
+import type { InputProps } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { styled } from "@mui/material/styles";
 import type React from "react";
@@ -12,6 +13,11 @@ export const sectionLabelSx: SxProps<Theme> = {
   textTransform: "uppercase",
 };
 
+// DenseSlider and DenseInput are given explicit types: left to inference, the declaration
+// files would have to name @mui/system, which this package reaches only through pnpm's
+// store (TS2742). DenseInput is annotated rather than cast to `typeof Input`, which carries
+// a static `muiName` the styled component lacks.
+
 /** Slider sized to the panel's row height. Callers override `color` per channel. */
 export const DenseSlider = styled(Slider)({
   color: "#fff",
@@ -24,10 +30,10 @@ export const DenseSlider = styled(Slider)({
   // the `marginRight: 4` this replaces had no effect at all.
   marginLeft: "12px",
   width: "calc(100% - 24px)",
-});
+}) as typeof Slider;
 
 /** Numeric field in the option popovers. */
-export const DenseInput = styled(Input)({
+export const DenseInput: React.ComponentType<InputProps> = styled(Input)({
   width: "5.5em",
 });
 
