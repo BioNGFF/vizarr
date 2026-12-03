@@ -16,8 +16,21 @@ import type { ImageLabels, ImageLayerConfig, OnClickData, SourceData } from "./s
 export function getSceneImagePaths(scene: Ome.Scene): string[] {
   const paths = scene.coordinateTransformations
     .map((transformation) => transformation.input.path)
-    .filter((path): path is string => path !== undefined);
+    .filter((path): path is string => path != null);
   return Array.from(new Set(paths));
+}
+
+/**
+ * The coordinate system a scene transformation's `output.name` refers to, falling back to the
+ * scene's first declared coordinate system if the name is missing or unmatched, and to the
+ * synthesized default if the scene declares none at all.
+ */
+function resolveSceneCoordinateSystem(scene: Ome.Scene, name: string | undefined): Ome.CoordinateSystem {
+  const systems = scene.coordinateSystems;
+  if (!systems || systems.length === 0) {
+    return getDefaultCoordinateSystem()[0];
+  }
+  return systems.find((system) => system.name === name) ?? systems[0];
 }
 
 export async function loadScene(
@@ -44,11 +57,9 @@ export async function loadScene(
         );
         log.debug("Applying scene transformations", { source: config.source });
 
-        // @TODO For now we are assuming there is only a single coordinateSystem defined at the scene level
-        // Provision is made in the specification for multiple
-        // In this case we must provide a way for the user to change between coordinate systems
-        // For now we just select the first coordinate system in the list
-        const axes = scene.coordinateSystems ? scene.coordinateSystems[0].axes : getDefaultCoordinateSystem()[0].axes;
+        // Each transformation's own `output.name` says which scene coordinate system it
+        // targets; different images in the same scene may target different ones.
+        const axes = resolveSceneCoordinateSystem(scene, transformations[0]?.output.name).axes;
 
         const sceneModelMatrix = coordinateTransformationsToMatrix(transformations, axes);
         const modelMatrix = sourceData.model_matrix.multiplyLeft(sceneModelMatrix);
@@ -451,7 +462,7 @@ export function getOrderedTransformations(
   const transformations = [
     ...resolutionTransformations,
     ...imageTransformations.filter((transformation) => {
-      return transformation.output === coordinateSystem.name;
+      return transformation.output?.name === coordinateSystem.name;
     }),
   ];
 

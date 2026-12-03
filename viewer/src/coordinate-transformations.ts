@@ -29,6 +29,9 @@ export function coordinateTransformationsToMatrix(
   }
   for (const transform of transforms) {
     if (transform.type === "translation") {
+      if (!("translation" in transform)) {
+        throw unsupportedPathTransformation(transform);
+      }
       const { translation: axisOrderedTranslation } = transform;
       if (axisOrderedTranslation.length !== axes.length) {
         throw new Error("Length of translation array was expected to match length of axes.");
@@ -37,6 +40,9 @@ export function coordinateTransformationsToMatrix(
 
       mat = applyCoordinateTranslationToMatrix(mat, cartesianTranslation);
     } else if (transform.type === "scale") {
+      if (!("scale" in transform)) {
+        throw unsupportedPathTransformation(transform);
+      }
       const { scale: axisOrderedScale } = transform;
       // Add in z dimension needed for Matrix4 scale API.
       if (axisOrderedScale.length !== axes.length) {
@@ -46,6 +52,9 @@ export function coordinateTransformationsToMatrix(
 
       mat = applyCoordinateScalingToMatrix(mat, cartesianTranslation);
     } else if (transform.type === "rotation") {
+      if (!("rotation" in transform)) {
+        throw unsupportedPathTransformation(transform);
+      }
       const cartesianRotation = getCartesianMatrixTransformation(axes, transform.rotation);
 
       mat = applyCoordinateRotationToMatrix(mat, cartesianRotation);
@@ -53,6 +62,9 @@ export function coordinateTransformationsToMatrix(
       mat = coordinateTransformationsToMatrix(transform.transformations, axes, mat);
     }
     if (transform.type === "affine") {
+      if (!("affine" in transform)) {
+        throw unsupportedPathTransformation(transform);
+      }
       const cartestianAffine = getCartesianMatrixTransformation(axes, transform.affine);
       const affineMat = new Matrix4(cartestianAffine);
       mat = mat.multiplyLeft(affineMat);
@@ -60,6 +72,17 @@ export function coordinateTransformationsToMatrix(
   }
 
   return mat;
+}
+
+/**
+ * OME-NGFF 0.6 lets a transformation's parameters live in a Zarr array at `path` instead of
+ * inline. Reading that array is asynchronous and not implemented yet, so such a transformation
+ * is refused rather than skipped: skipping it would place the image wrongly without any sign.
+ */
+function unsupportedPathTransformation(transform: { type: string; path: string }): Error {
+  return new Error(
+    `"${transform.type}" transformations whose parameters are stored at a path ("${transform.path}") are not supported yet.`,
+  );
 }
 
 function getCartesianTransformation(
