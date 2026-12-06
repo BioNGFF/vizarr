@@ -1,30 +1,24 @@
-import { MoreHoriz, Remove } from "@mui/icons-material";
+import { MoreVert } from "@mui/icons-material";
 import {
+  Box,
   Button,
-  Divider,
   IconButton,
-  Input,
   NativeSelect,
   Paper,
   Popover,
+  Stack,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
 } from "@mui/material";
-import { styled } from "@mui/material/styles";
-import React, { useState } from "react";
+import { useState } from "react";
 import type { ChangeEvent, MouseEvent } from "react";
 import { DEFAULT_AUTO_CONTRAST_QUANTILES, maxValue, percentiles } from "../../histogram";
 import { useLayerState, useSourceData } from "../../hooks";
 import { useChannelHistogram } from "../../hooks/useChannelHistogram";
-import { type HistogramScale, sourceWarningAtom } from "../../state";
-import { arraysIdentical, getDefaultChannelLabels } from "../../utils";
+import type { HistogramScale } from "../../state";
 import ColorPalette from "./ColorPalette";
-
-const DenseInput = styled(Input)`
-  width: 5.5em;
-  font-size: 0.7em;
-`;
+import { DenseInput, SectionHeading, denseSelectSx, popoverPaperSx } from "./controls";
 
 interface Props {
   channelIndex: number;
@@ -120,34 +114,6 @@ function ChannelOptions({ channelIndex }: Props) {
     if (!value) return;
     setLayer((prev) => ({ ...prev, histogramScale: value }));
   };
-
-  const handleRemove = () => {
-    setLayer((prev) => {
-      const { layerProps } = prev;
-      const colors = [...layerProps.colors];
-      const contrastLimits = [...layerProps.contrastLimits];
-      const contrastLimitsRange = [...layerProps.contrastLimitsRange];
-      const selections = [...layerProps.selections];
-      const channelsVisible = [...layerProps.channelsVisible];
-      colors.splice(channelIndex, 1);
-      contrastLimits.splice(channelIndex, 1);
-      contrastLimitsRange.splice(channelIndex, 1);
-      selections.splice(channelIndex, 1);
-      channelsVisible.splice(channelIndex, 1);
-      return {
-        ...prev,
-        layerProps: {
-          ...layerProps,
-          colors,
-          selections,
-          channelsVisible,
-          contrastLimits,
-          contrastLimitsRange,
-        },
-      };
-    });
-  };
-
   const handleSelectionChange = (event: ChangeEvent<HTMLSelectElement>) => {
     setLayer((prev) => {
       const selections = [...prev.layerProps.selections];
@@ -176,7 +142,7 @@ function ChannelOptions({ channelIndex }: Props) {
           cursor: "pointer",
         }}
       >
-        <MoreHoriz />
+        <MoreVert />
       </IconButton>
       <Popover
         id={id}
@@ -192,65 +158,80 @@ function ChannelOptions({ channelIndex }: Props) {
           horizontal: "left",
         }}
       >
-        <Paper style={{ padding: "0px 4px", marginBottom: 4 }}>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <Typography variant="caption">remove:</Typography>
-            <IconButton onClick={handleRemove}>
-              <Remove />
-            </IconButton>
-          </div>
-          <Divider />
-          <Typography variant="caption">selection:</Typography>
-          <Divider />
-          <NativeSelect
-            fullWidth
-            style={{ fontSize: "0.7em" }}
-            id={`layer-${sourceData.name}-channel-select`}
-            onChange={handleSelectionChange}
-            value={layer.layerProps.selections[channelIndex][channel_axis as number]}
-          >
-            {names.map((name, i) => (
-              <option value={i} key={name}>
-                ({i}) {name}
-              </option>
-            ))}
-          </NativeSelect>
-          <Divider />
-          <Typography variant="caption">contrast limits:</Typography>
-          <Divider />
-          <DenseInput value={min} onChange={handleContrastLimitChange} type="number" id="min" fullWidth={false} />
-          <DenseInput value={max} onChange={handleContrastLimitChange} type="number" id="max" fullWidth={false} />
-          <Button
-            fullWidth
-            onClick={handleAutoContrast}
-            disabled={!histogram || histogram.total === 0}
-            style={{ fontSize: "0.6em", minWidth: 0 }}
-          >
-            auto 1–99%
-          </Button>
-          <Divider />
-          <Typography variant="caption">histogram scale:</Typography>
-          <Divider />
-          <ToggleButtonGroup
-            exclusive
-            fullWidth
-            size="small"
-            value={layer.histogramScale}
-            onChange={handleHistogramScaleChange}
-          >
-            <ToggleButton value="log" style={{ fontSize: "0.6em", padding: "1px 8px" }}>
-              log
-            </ToggleButton>
-            <ToggleButton value="linear" style={{ fontSize: "0.6em", padding: "1px 8px" }}>
-              linear
-            </ToggleButton>
-          </ToggleButtonGroup>
-          <Divider />
-          <Typography variant="caption">color:</Typography>
-          <Divider />
-          <div style={{ display: "flex", justifyContent: "center" }}>
-            <ColorPalette handleChange={handleColorChange} />
-          </div>
+        <Paper sx={{ ...popoverPaperSx, width: 240 }}>
+          <Stack spacing={1.5}>
+            <Box>
+              <SectionHeading>selection</SectionHeading>
+              <NativeSelect
+                fullWidth
+                sx={denseSelectSx}
+                id={`layer-${sourceData.name}-channel-select`}
+                onChange={handleSelectionChange}
+                value={layer.layerProps.selections[channelIndex][channel_axis as number]}
+              >
+                {names.map((name, i) => (
+                  <option value={i} key={name}>
+                    ({i}) {name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Box>
+
+            <Box>
+              <SectionHeading>contrast limits</SectionHeading>
+              <Box sx={{ display: "flex", gap: 1 }}>
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
+                    min
+                  </Typography>
+                  <DenseInput
+                    value={min}
+                    onChange={handleContrastLimitChange}
+                    type="number"
+                    id="min"
+                    sx={{ width: "100%" }}
+                  />
+                </Box>
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
+                    max
+                  </Typography>
+                  <DenseInput
+                    value={max}
+                    onChange={handleContrastLimitChange}
+                    type="number"
+                    id="max"
+                    sx={{ width: "100%" }}
+                  />
+                </Box>
+              </Box>
+              <Button
+                fullWidth
+                onClick={handleAutoContrast}
+                disabled={!histogram || histogram.total === 0}
+                size="small"
+                sx={{ mt: 1 }}
+              >
+                Auto contrast (1-99%)
+              </Button>
+              <ToggleButtonGroup
+                exclusive
+                fullWidth
+                size="small"
+                value={layer.histogramScale}
+                onChange={handleHistogramScaleChange}
+                sx={{ mt: 1 }}
+              >
+                <ToggleButton value="log">Log</ToggleButton>
+                <ToggleButton value="linear">Linear</ToggleButton>
+              </ToggleButtonGroup>
+            </Box>
+
+            <Box>
+              <SectionHeading>colour</SectionHeading>
+              <ColorPalette handleChange={handleColorChange} />
+            </Box>
+          </Stack>
         </Paper>
       </Popover>
     </>

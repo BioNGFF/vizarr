@@ -1,34 +1,31 @@
-import { AccordionDetails, Divider, Grid, Typography } from "@mui/material";
-import { styled } from "@mui/material/styles";
-import React from "react";
+import { AccordionDetails, Grid, Typography } from "@mui/material";
 
 import AcquisitionController from "./AcquisitionController";
 import AddChannelButton from "./AddChannelButton";
 import AxisSliders from "./AxisSliders";
+import Breadcrumb from "./Breadcrumb";
 import ChannelController from "./ChannelController";
 import Labels from "./Labels";
 import OpacitySlider from "./OpacitySlider";
 
 import { useLayerState } from "../../hooks";
 import { range } from "../../utils";
-
-const Details = styled(AccordionDetails)`
-  padding: 2px 5px;
-  border-left: 1px solid rgba(150, 150, 150, .2);
-  border-right: 1px solid rgba(150, 150, 150, .2);
-`;
+import { SectionHeading, sectionLabelSx } from "./controls";
 
 function Content() {
   const [layer] = useLayerState();
   const nChannels = layer.layerProps.selections.length;
   return (
-    <Details>
+    <AccordionDetails sx={{ px: 0.5, py: 0.5 }}>
       <Grid container direction="column">
+        <Breadcrumb />
         <AcquisitionController />
         <Grid>
           <Grid container justifyContent="space-between">
             <Grid size={{ xs: 3 }}>
-              <Typography variant="caption">opacity:</Typography>
+              <Typography variant="caption" sx={sectionLabelSx}>
+                opacity
+              </Typography>
             </Grid>
             <Grid size={{ xs: 8 }}>
               <OpacitySlider />
@@ -36,15 +33,7 @@ function Content() {
           </Grid>
         </Grid>
         <AxisSliders />
-        <Grid container justifyContent="space-between">
-          <Grid size={{ xs: 3 }}>
-            <Typography variant="caption">channels:</Typography>
-          </Grid>
-          <Grid size={{ xs: 1 }}>
-            <AddChannelButton />
-          </Grid>
-        </Grid>
-        <Divider />
+        <SectionHeading action={<AddChannelButton />}>channels</SectionHeading>
         <Grid>
           {range(nChannels).map((i) => (
             <ChannelController channelIndex={i} key={i} />
@@ -52,10 +41,7 @@ function Content() {
         </Grid>
         {layer.labels?.length && (
           <>
-            <Grid container justifyContent="space-between">
-              <Typography variant="caption">labels:</Typography>
-            </Grid>
-            <Divider />
+            <SectionHeading>labels</SectionHeading>
             <Grid>
               {layer.labels.map((label, i) => (
                 <Labels labelIndex={i} key={label.layerProps.id} />
@@ -64,7 +50,7 @@ function Content() {
           </>
         )}
       </Grid>
-    </Details>
+    </AccordionDetails>
   );
 }
 

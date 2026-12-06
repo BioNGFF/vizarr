@@ -10,6 +10,7 @@ import { lru } from "./lru-store";
 import type { ViewState, VizarrLayer } from "./state";
 
 import { Matrix4 } from "math.gl";
+import { log } from "./logger";
 
 export const MAX_CHANNELS = 6;
 
@@ -18,6 +19,67 @@ export const MAX_CHANNELS = 6;
  * everything else on a linear axis, so log is the more useful default.
  */
 export const DEFAULT_HISTOGRAM_SCALE = "log" as const;
+
+/**
+ * Short, deterministic id for a source, stable across reloads.
+ *
+ * Layer state is held in an atom family keyed by this id, so a random id meant any
+ * reload replaced every layer atom and silently reset the user's channel, contrast and
+ * label settings. Derived from the url and position instead, a reload of the same
+ * sources returns the same atoms.
+ *
+ * The label url and acquisition are part of the key because the family hands back a
+ * cached atom for a known id without rebuilding its state: a source whose label or
+ * acquisition changed but whose id did not would keep layer state describing the image
+ * it no longer shows. It also means settings tuned for one acquisition come back when
+ * that acquisition does.
+ *
+ * FNV-1a, base36. Not cryptographic; it only has to separate different urls and stay
+ * safe to embed in a DOM id and a deck.gl layer id.
+ */
+export function sourceId(
+  source: string,
+  index: number,
+  subIndex: number,
+  parts: { label?: string; acquisition?: string } = {},
+): string {
+  // Fixed arity and NUL-separated, so no combination of present and absent parts can
+  // produce the key of a different combination.
+  const key = [source, parts.label ?? "", parts.acquisition ?? ""].join("\u0000");
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${(hash >>> 0).toString(36)}-${index}-${subIndex}`;
+}
+
+/**
+ * A readable name for a source url, for an image that does not name itself.
+ *
+ * Follows the names used elsewhere for the same things, so a plate opened fresh reads
+ * the same as one drilled into: a well is `Well A1`, a field of one is `Field 0`, and
+ * anything else is its group without the extension read back at you.
+ */
+export function nameFromSource(source: string): string {
+  const segments = source.split("?")[0].split("#")[0].replace(/\/+$/, "").split("/").filter(Boolean);
+  const last = segments.at(-1) ?? source;
+  const previous = segments.at(-2);
+  const beforeThat = segments.at(-3);
+  const isRow = (segment: string | undefined) => Boolean(segment && /^[A-Za-z]{1,2}$/.test(segment));
+  const isIndex = (segment: string) => /^\d{1,3}$/.test(segment);
+  // A field is addressed as <plate>/<row>/<column>/<field>, a well as <plate>/<row>/<column>.
+  if (isRow(beforeThat) && previous && isIndex(previous) && isIndex(last)) {
+    return `Field ${last}`;
+  }
+  if (isRow(previous) && isIndex(last)) {
+    return `Well ${previous}${last}`;
+  }
+  return last.replace(/\.(ome\.)?zarr$/i, "");
+}
+
+/** Project repository, linked from the panel header and the load-error message. */
+export const REPOSITORY_URL = "https://github.com/BioNGFF/vizarr";
 
 export const COLORS = {
   cyan: "#00FFFF",
@@ -44,18 +106,21 @@ export async function normalizeStore(source: string | zarr.Readable): Promise<za
         fetch(source).then((res) => res.json()),
       ]);
       store = ReferenceStore.fromSpec(json);
+      log.debug("Store resolved", { source, store: "ReferenceStore" });
     } else {
       // try ZipFileStore first, fallback to FetchStore
       try {
         const zipStore = ZipFileStore.fromUrl(source);
         await zipStore.has("/"); // will throw an error for non-zipped
         store = zipStore;
+        log.debug("Store resolved", { source, store: "ZipFileStore" });
       } catch {
         const url = new URL(source);
         // grab the path and then set the URL to the root
         path = ensureAbsolutePath(url.pathname);
         url.pathname = "/";
         store = new zarr.FetchStore(url.href);
+        log.debug("Store resolved", { source, store: "FetchStore" });
       }
     }
 
@@ -67,7 +132,7 @@ export async function normalizeStore(source: string | zarr.Readable): Promise<za
   return zarr.root(source);
 }
 
-function ensureAbsolutePath(path: string): `/${string}` {
+export function ensureAbsolutePath(path: string): `/${string}` {
   if (path === "/") return path;
   // @ts-expect-error - path always starts with '/'
   return path.startsWith("/") ? path : `/${path}`;
@@ -250,8 +315,10 @@ export function fitImageToViewport(options: {
   viewport: { width: number; height: number };
   padding: number;
   matrix?: Matrix4;
+  /** Width of the panel covering the left of the viewport, in pixels. */
+  insetLeft?: number;
 }): ViewState {
-  const { image, viewport, padding, matrix = new Matrix4().identity() } = options;
+  const { image, viewport, padding, matrix = new Matrix4().identity(), insetLeft = 0 } = options;
   const corners = [
     [0, 0, 0],
     [image.width, 0, 0],
@@ -264,17 +331,22 @@ export function fitImageToViewport(options: {
   const minY = Math.min(...corners.map((p) => p[1]));
   const maxY = Math.max(...corners.map((p) => p[1]));
 
-  const availableWidth = viewport.width - 2 * padding;
-  const availableHeight = viewport.height - 2 * padding;
+  // Only the uncovered part of the viewport can show the image, so the panel narrows
+  // what there is to fit into. Clamped so a panel wider than the viewport cannot ask
+  // for a negative width.
+  const availableWidth = Math.max(1, viewport.width - insetLeft - 2 * padding);
+  const availableHeight = Math.max(1, viewport.height - 2 * padding);
 
+  const scale = Math.min(
+    availableWidth / (maxX - minX), // scaleX
+    availableHeight / (maxY - minY), // scaleY
+  );
+
+  // Deck puts `target` at the centre of the whole viewport, so centring the image in
+  // the uncovered part means moving the target half the covered width to the left.
   return {
-    zoom: Math.log2(
-      Math.min(
-        availableWidth / (maxX - minX), // scaleX
-        availableHeight / (maxY - minY), // scaleY
-      ),
-    ),
-    target: [(minX + maxX) / 2, (minY + maxY) / 2],
+    zoom: Math.log2(scale),
+    target: [(minX + maxX) / 2 - insetLeft / 2 / scale, (minY + maxY) / 2],
   };
 }
 
@@ -312,8 +384,7 @@ export function parseMatrix(model_matrix?: string | number[]): Matrix4 {
     assert(isArray16(arr), "Invalid modelMatrix size. Must be 16.");
     matrix.setRowMajor(...arr);
   } catch {
-    const msg = `Failed to parse modelMatrix. Got ${JSON.stringify(model_matrix)}, using identity.`;
-    console.warn(msg);
+    log.warn("Failed to parse modelMatrix, using identity.", { model_matrix });
   }
   return matrix;
 }
@@ -322,7 +393,6 @@ export async function calcDataRange(
   source: ZarrPixelSource,
   selection: Array<number>,
 ): Promise<[min: number, max: number]> {
-  if (source.dtype === "Uint8") return [0, 255];
   const { data } = await source.getRaster({ selection });
   let minVal = Number.POSITIVE_INFINITY;
   let maxVal = Number.NEGATIVE_INFINITY;
@@ -494,8 +564,8 @@ export function isOmeWell(attrs: zarr.Attributes): attrs is { well: Ome.Well } {
 
 export function isOmeImageLabel(
   attrs: zarr.Attributes,
-): attrs is { "image-label": Ome.ImageLabel; multiscales: Ome.Multiscale[] } {
-  return "image-label" in attrs && isMultiscales(attrs);
+): attrs is { "image-label"?: Ome.ImageLabel; multiscales: Ome.Multiscale[] } {
+  return isMultiscales(attrs);
 }
 
 export function isOmeMultiscales(attrs: zarr.Attributes): attrs is { omero: Ome.Omero; multiscales: Ome.Multiscale[] } {
@@ -544,7 +614,11 @@ export function rethrowUnless<E extends ReadonlyArray<new (...args: any[]) => Er
   ...ErrorClasses: E
   // biome-ignore lint/suspicious/noExplicitAny: Ok to use any for generic constraint
 ): asserts error is E[number] extends new (...args: any[]) => infer R ? R : never {
-  if (!ErrorClasses.some((ErrorClass) => error instanceof ErrorClass)) {
+  if (
+    !ErrorClasses.some((ErrorClass) => {
+      return error instanceof ErrorClass;
+    })
+  ) {
     throw error;
   }
 }
@@ -558,7 +632,11 @@ export function isGridLayerProps(
 export function resolveLoaderFromLayerProps(
   layerProps: GridLayerProps | ImageLayerProps | MultiscaleImageLayerProps | LabelLayerProps,
 ) {
-  return isGridLayerProps(layerProps) ? layerProps.loaders[0].loader : layerProps.loader;
+  // A grid's first cell is the reference pyramid, the one opened in full; the others
+  // open as they are needed, so only this one is safe to read levels from.
+  return isGridLayerProps(layerProps)
+    ? layerProps.loaders[0].sources.filter((source): source is ZarrPixelSource => Boolean(source))
+    : layerProps.loader;
 }
 
 /**

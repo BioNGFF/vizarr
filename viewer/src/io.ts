@@ -1,15 +1,15 @@
 import * as zarr from "zarrita";
+import type { z } from "zod";
 import { ZarrPixelSource } from "./ZarrPixelSource";
 import { loadOmeMultiscales, loadPlate, loadScene, loadWell } from "./ome";
 import { parse } from "./parsers/parse";
 import * as utils from "./utils";
 
-import type { SceneSchema } from "zod-ome-ngff/0.6";
 import { DEFAULT_LABEL_OPACITY, type OmeColor } from "./layers/label-layer";
 import type { BaseLayerProps } from "./layers/viv-layers";
-import type { ImageLayerConfig, LayerState, MultichannelConfig, SingleChannelConfig, SourceData } from "./state";
-
+import { loadBf2Raw } from "./providers/bioformats2raw";
 import { openZarrRoot } from "./services/http";
+import type { ImageLayerConfig, LayerState, MultichannelConfig, SingleChannelConfig, SourceData } from "./state";
 
 async function loadSingleChannel(config: SingleChannelConfig, data: Array<ZarrPixelSource>): Promise<SourceData> {
   const { color, contrast_limits, visibility, name, colormap = "", opacity = 1 } = config;
@@ -82,13 +82,16 @@ export async function createSourceData(config: ImageLayerConfig): Promise<Source
   let axes: Ome.Axis[] | undefined;
   if (node instanceof zarr.Group) {
     const parsedData = parse(node.attrs);
-    if (parsedData.version === "v06") {
-      if (parsedData.type === "SceneSchema") {
+
+    //@to-do should only depend on image type, e.g. scene, well, multiscale, rather than version.
+    //Transformer layer will fix this be normalizing all versions
+    if (parsedData?.version === "0.6.dev3" || parsedData?.version === "0.6") {
+      if (parsedData?.type === "scene") {
         // TODO
         //Temporary assertion until parsing layer implemented
-        const data = parsedData.data as typeof SceneSchema;
-        const scene = data.ome.scene as Ome.Scene;
-        return loadScene(config, node, scene);
+        const scene = parsedData.data?.scene as Ome.Scene;
+        const sceneSources = await loadScene(config, node, scene);
+        return sceneSources;
       }
     }
 
@@ -102,7 +105,8 @@ export async function createSourceData(config: ImageLayerConfig): Promise<Source
     }
 
     if (utils.isMultiscales(attrs)) {
-      return [await loadOmeMultiscales(config, node, attrs)];
+      const sources = [await loadOmeMultiscales(config, node, attrs)];
+      return sources;
     }
 
     if (Object.keys(attrs).length === 0 && node.path) {
@@ -113,10 +117,9 @@ export async function createSourceData(config: ImageLayerConfig): Promise<Source
         return [await loadPlate(config, parent, parentAttrs.plate)];
       }
     }
-
-    if (utils.isBioformats2rawlayout(attrs)) {
-      let toUrl = `${utils.OME_VALIDATOR_URL}?source=${config.source}`;
-      throw new utils.RedirectError("Please open in ome-ngff-validator", toUrl);
+    if (parsedData?.type === "bf2Raw") {
+      const sources = await loadBf2Raw(config, node, parsedData.data as Ome.Bioformats2rawlayout);
+      return sources;
     }
     utils.assert(utils.isMultiscales(attrs), "Group is missing multiscales specification.");
     data = await utils.loadMultiscales(node, attrs.multiscales);
@@ -203,7 +206,7 @@ export function initLayerStateFromSource(source: SourceData & { id: string }): L
     colormap,
     modelMatrix: source.model_matrix,
     onClick: source.onClick,
-    pickable: Boolean(source.onClick),
+    pickable: Boolean(source.onClick || source.resolveCellSource),
   } satisfies BaseLayerProps;
 
   if (source.loaders) {
@@ -318,16 +321,20 @@ export function applyLabelColors<T extends LayerState>(layerState: T, colors: Re
  * array. `sourceIndex` records which entry of `sources` an image came from, which callers
  * need because that mapping is no longer positional once the results are flattened.
  */
-export async function loadSources(sources: string[]) {
+export async function loadSources(sources: string[], labels: string[] = []) {
   return await Promise.allSettled(
     sources.map(async (source, index) => {
-      const sourceData = await createSourceData({ source: source });
+      const sourceData = await createSourceData({ source: source, label: labels[index] });
       return sourceData.map((data, subIndex) => {
-        const id = Math.random().toString(36).slice(2);
+        const config = { source, label: labels[index] };
+        const id = utils.sourceId(source, index, subIndex, { label: labels[index] });
         if (!data.name) {
-          data.name = sourceData.length > 1 ? `image_${index}_${subIndex}` : `image_${index}`;
+          // Named for where it sits rather than `image_0`, so a link straight to a field
+          // of a well reads the same as one drilled into during a session.
+          const fromPath = utils.nameFromSource(source);
+          data.name = sourceData.length > 1 ? `${fromPath} (${subIndex + 1})` : fromPath;
         }
-        return { id, sourceIndex: index, ...data };
+        return { ...data, id, sourceIndex: index, subIndex, config };
       });
     }),
   );
