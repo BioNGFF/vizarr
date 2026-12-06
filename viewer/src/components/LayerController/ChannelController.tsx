@@ -1,6 +1,7 @@
 import { Box, Checkbox, Grid } from "@mui/material";
 import React from "react";
 import { useLayerState, useSourceData } from "../../hooks";
+import ChannelHistogram from "./ChannelHistogram";
 import ChannelOptions from "./ChannelOptions";
 import RemoveChannelButton from "./RemoveChannelButton";
 import { ControlLabel, DenseSlider, inlineIconButtonSx } from "./controls";
@@ -59,6 +60,8 @@ function ChannelController({ channelIndex }: { channelIndex: number }) {
           />
         </Grid>
         <Grid size={{ xs: 10 }}>
+          {/* Shares the cell with the slider, so its extent matches the rail. */}
+          <ChannelHistogram channelIndex={channelIndex} />
           <DenseSlider value={value} onChange={handleContrastChange} min={min} max={max} step={0.01} sx={{ color }} />
         </Grid>
       </Grid>

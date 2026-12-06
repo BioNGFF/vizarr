@@ -15,6 +15,12 @@ import { log } from "./logger";
 export const MAX_CHANNELS = 6;
 
 /**
+ * Fluorescence histograms are dominated by a background peak that flattens
+ * everything else on a linear axis, so log is the more useful default.
+ */
+export const DEFAULT_HISTOGRAM_SCALE = "log" as const;
+
+/**
  * Short, deterministic id for a source, stable across reloads.
  *
  * Layer state is held in an atom family keyed by this id, so a random id meant any
