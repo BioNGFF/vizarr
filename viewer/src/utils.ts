@@ -253,19 +253,26 @@ export function getNgffAxes(multiscales: unknown[]): Ome.Axis[] {
 
 /**
  * Renames each axis to its role (t, c, z, y, x), which is what the rest of the viewer
- * looks axes up by. Axis names are arbitrary in OME-Zarr (`T C Z Y X`, `depth`, ...);
- * the role comes from `type` and the order the spec fixes: time, then channel, then
- * 2 or 3 space axes, the last two being y and x.
+ * looks axes up by. Axis names are arbitrary in OME-Zarr (`T C Z Y X`, `depth`, ...).
+ * A name that is already a role, in any case, is kept. Only the others get a role from
+ * `type`, and unnamed space axes take the free roles among z, y, x from the right.
  */
-// ponytail: assumes that spec order; RFC 3's arbitrary order and count only get lowercased.
+// ponytail: positional fallback assumes 0.4/0.5 order; RFC 3's arbitrary order and count only get lowercased.
 export function withAxisRoles(axes: Ome.Axis[]): Ome.Axis[] {
   const typed = axes.map((a) => ({ ...a, type: a.type ?? getDefaultType(a.name.toLowerCase()) }));
-  const space = typed.flatMap((a, i) => (a.type === "space" ? [i] : []));
-  const spaceRoles = space.length === 2 || space.length === 3 ? ["z", "y", "x"].slice(-space.length) : [];
+  const names = typed.map((a) => a.name.toLowerCase());
+  const isRole = (n: string) => ["t", "c", "z", "y", "x"].includes(n);
+  const free = (role: string) => !names.includes(role);
+  const spaceLeft = ["z", "y", "x"].filter(free);
+  const unnamed = typed.flatMap((a, i) => (a.type === "space" && !isRole(names[i]) ? [i] : []));
   return typed.map((a, i) => {
-    const name =
-      spaceRoles[space.indexOf(i)] ?? (a.type === "time" ? "t" : a.type === "channel" ? "c" : a.name.toLowerCase());
-    return { ...a, name };
+    if (isRole(names[i])) return { ...a, name: names[i] };
+    const k = unnamed.indexOf(i);
+    let role: string | undefined;
+    if (k >= 0) role = spaceLeft[spaceLeft.length - unnamed.length + k];
+    else if (a.type === "time" && free("t")) role = "t";
+    else if (a.type === "channel" && free("c")) role = "c";
+    return { ...a, name: role ?? names[i] };
   });
 }
 

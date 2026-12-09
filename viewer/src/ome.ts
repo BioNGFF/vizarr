@@ -483,11 +483,9 @@ export async function loadOmeMultiscales(
   const { name, opacity = 1, colormap = "" } = config;
   const data = await utils.loadMultiscales(grp, attrs.multiscales);
   const tileSize = utils.guessTileSize(data[0]);
-  const coordinateSystems = (
-    attrs.multiscales[0].coordinateSystems
-      ? attrs.multiscales[0].coordinateSystems
-      : getDefaultCoordinateSystem(attrs.multiscales)
-  ).map((cs) => ({ ...cs, axes: utils.withAxisRoles(cs.axes) }));
+  const coordinateSystems = attrs.multiscales[0].coordinateSystems
+    ? attrs.multiscales[0].coordinateSystems
+    : getDefaultCoordinateSystem(attrs.multiscales);
   const selectedCoordinateSystem = config.coordinateSystem
     ? coordinateSystems.filter((coordinateSystem) => {
         return coordinateSystem.name === config.coordinateSystem;
@@ -587,11 +585,9 @@ async function loadOmeImageLabel(
 
   //@to-do temporary until transformation layer implemented
   const attrs = parsedAttrs.data as Ome.LabelImage;
-  const coordinateSystems = (
-    attrs.multiscales[0].coordinateSystems
-      ? attrs.multiscales[0].coordinateSystems
-      : getDefaultCoordinateSystem(attrs.multiscales)
-  ).map((cs) => ({ ...cs, axes: utils.withAxisRoles(cs.axes) }));
+  const coordinateSystems = attrs.multiscales[0].coordinateSystems
+    ? attrs.multiscales[0].coordinateSystems
+    : getDefaultCoordinateSystem(attrs.multiscales);
   const selectedCoordinateSystem = coordinateSystem
     ? coordinateSystems.filter((system) => {
         return system.name === coordinateSystem;
