@@ -230,14 +230,16 @@ export function getNgffAxes(multiscales: unknown[]): Ome.Axis[] {
     "axes" in multiscales[0] &&
     Array.isArray(multiscales[0].axes)
   ) {
-    return multiscales[0].axes.map((axis) => {
-      // axis may be string 'x' (v0.3) or object
-      if (typeof axis === "string") {
-        return { name: axis, type: getDefaultType(axis) };
-      }
-      const { name, type, unit } = axis;
-      return { name, type: type ?? getDefaultType(name), unit };
-    });
+    return withAxisRoles(
+      multiscales[0].axes.map((axis) => {
+        // axis may be string 'x' (v0.3) or object
+        if (typeof axis === "string") {
+          return { name: axis, type: getDefaultType(axis) };
+        }
+        const { name, type, unit } = axis;
+        return { name, type: type ?? getDefaultType(name), unit };
+      }),
+    );
   }
 
   const default_axes = [
@@ -247,6 +249,24 @@ export function getNgffAxes(multiscales: unknown[]): Ome.Axis[] {
     { type: "space", name: "x" },
   ];
   return default_axes;
+}
+
+/**
+ * Renames each axis to its role (t, c, z, y, x), which is what the rest of the viewer
+ * looks axes up by. Axis names are arbitrary in OME-Zarr (`T C Z Y X`, `depth`, ...);
+ * the role comes from `type` and the order the spec fixes: time, then channel, then
+ * 2 or 3 space axes, the last two being y and x.
+ */
+// ponytail: assumes that spec order; RFC 3's arbitrary order and count only get lowercased.
+export function withAxisRoles(axes: Ome.Axis[]): Ome.Axis[] {
+  const typed = axes.map((a) => ({ ...a, type: a.type ?? getDefaultType(a.name.toLowerCase()) }));
+  const space = typed.flatMap((a, i) => (a.type === "space" ? [i] : []));
+  const spaceRoles = space.length === 2 || space.length === 3 ? ["z", "y", "x"].slice(-space.length) : [];
+  return typed.map((a, i) => {
+    const name =
+      spaceRoles[space.indexOf(i)] ?? (a.type === "time" ? "t" : a.type === "channel" ? "c" : a.name.toLowerCase());
+    return { ...a, name };
+  });
 }
 
 export function getNgffAxisLabels(axes: Ome.Axis[]): [...string[], "y", "x"] {

@@ -43,6 +43,16 @@ test("A v0.5 image is read the same way, although it is a different zarr format"
   expect(source.names).toEqual(["Red channel", "Green channel"]);
 });
 
+test("Axes are found by type and order, whatever they are named", async () => {
+  // Named T, channel, depth, Y, X: valid OME-Zarr, and what ome/ngff#687 tripped on.
+  const [source] = await createSourceData({ source: `${origin}/image-v05-named.zarr` });
+
+  expect(source.axis_labels).toEqual(["t", "c", "z", "y", "x"]);
+  expect(source.channel_axis).toBe(1);
+  const { width, height } = await source.loader[0].getRaster({ selection: [0, 0, 0] });
+  expect([width, height]).toEqual([32, 32]);
+});
+
 test("Pixels come back, and are the gradient the fixture was written with", async () => {
   const [source] = await createSourceData({ source: `${origin}/image-v04.zarr` });
   const { data, width, height } = await source.loader[0].getRaster({ selection: [0, 0, 0] });

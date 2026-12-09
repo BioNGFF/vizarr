@@ -60,12 +60,12 @@ function pixels({ channels, height, width }) {
 }
 
 /** The `multiscales` entry shared by both zarr versions; only `version` differs. */
-function multiscales({ levels, version, name }) {
+function multiscales({ levels, version, name, axes = AXES }) {
   return [
     {
       name,
       version,
-      axes: AXES,
+      axes,
       datasets: levels.map((level, index) => ({
         path: String(index),
         coordinateTransformations: [{ type: "scale", scale: [1, 1, 1, 2 ** index, 2 ** index] }],
@@ -151,10 +151,10 @@ function writeArrayV3(dir, { channels, height, width }) {
   });
 }
 
-function writeImageV3(dir, { name, channels = 2, size = 32, depth = 2 }) {
+function writeImageV3(dir, { name, channels = 2, size = 32, depth = 2, axes = AXES }) {
   const levels = levelsFor({ size, depth });
   // 0.5 moved the version to the `ome` key and dropped it from the blocks beneath.
-  const scales = multiscales({ levels, version: undefined, name });
+  const scales = multiscales({ levels, version: undefined, name, axes });
   for (const entry of scales) {
     entry.version = undefined;
   }
@@ -434,6 +434,15 @@ function writeTableV3(dir) {
 const fixtures = [
   ["image-v04.zarr", (dir) => writeImageV2(dir, { name: "Local image v0.4" })],
   ["image-v05.zarr", (dir) => writeImageV3(dir, { name: "Local image v0.5" })],
+  // Axis names are arbitrary in OME-Zarr; only `type` and order are fixed.
+  [
+    "image-v05-named.zarr",
+    (dir) =>
+      writeImageV3(dir, {
+        name: "Local image v0.5, arbitrary axis names",
+        axes: AXES.map((axis, i) => ({ ...axis, name: ["T", "channel", "depth", "Y", "X"][i] })),
+      }),
+  ],
   ["plate-v04.zarr", (dir) => writePlateV2(dir, { name: "Local plate v0.4" })],
   ["table-zarr2.zarr", (dir) => writeTableV2(dir)],
   ["table-zarr3.zarr", (dir) => writeTableV3(dir)],
