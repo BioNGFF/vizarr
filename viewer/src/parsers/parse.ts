@@ -11,20 +11,10 @@ import {
   transformImagev04,
   transformImagev05,
   transformImagev06,
+  transformImagev09,
 } from "./transformers/ImageTransformers";
 
-export type Versions =
-  | "0.1"
-  | "0.2"
-  | "0.3"
-  | "0.4"
-  | "0.5"
-  | "0.6"
-  | "0.6"
-  | "0.6.dev3"
-  | "0.9"
-  | "0.9dev1"
-  | "0.9dev2";
+export type Versions = "0.1" | "0.2" | "0.3" | "0.4" | "0.5" | "0.6" | "0.6" | "0.6.dev3" | "0.9" | "0.9.dev2";
 export type ImageTypes = "image" | "well" | "plate" | "labels" | "label" | "scene" | "bf2Raw";
 
 const LabelsSchemav04 = z.object({
@@ -89,13 +79,21 @@ const schemaList = [
   schemaEntry("0.6.dev3", "labels", LabelsSchemav05, transformImagev06),
   schemaEntry("0.6.dev3", "scene", v06.SceneSchema, transformImagev06),
 
-  schemaEntry("0.9", "image", v09.ImageSchema, transformImagev06),
-  schemaEntry("0.6.dev3", "well", v09.WellSchema, transformImagev06),
-  schemaEntry("0.6.dev3", "plate", v09.PlateSchema, transformImagev06),
-  schemaEntry("0.6.dev3", "bf2Raw", v09.Bf2RawSchema, transformImagev06),
-  schemaEntry("0.6.dev3", "label", v09.LabelSchema, transformImagev06),
-  schemaEntry("0.6.dev3", "labels", LabelsSchemav05, transformImagev06),
-  schemaEntry("0.6.dev3", "scene", v09.SceneSchema, transformImagev06),
+  schemaEntry("0.9", "image", v09.ImageSchema, transformImagev09),
+  schemaEntry("0.9", "well", v09.WellSchema, transformImagev09),
+  schemaEntry("0.9", "plate", v09.PlateSchema, transformImagev09),
+  schemaEntry("0.9", "bf2Raw", v09.Bf2RawSchema, transformImagev09),
+  schemaEntry("0.9", "label", v09.LabelSchema, transformImagev09),
+  schemaEntry("0.9", "labels", LabelsSchemav05, transformImagev09),
+  schemaEntry("0.9", "scene", v09.SceneSchema, transformImagev09),
+
+  schemaEntry("0.9.dev2", "image", v09.ImageSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "well", v09.WellSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "plate", v09.PlateSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "bf2Raw", v09.Bf2RawSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "label", v09.LabelSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "labels", LabelsSchemav05, transformImagev09),
+  schemaEntry("0.9.dev2", "scene", v09.SceneSchema, transformImagev09),
 ] as const;
 
 type SchemaEntry = (typeof schemaList)[number];
@@ -107,11 +105,11 @@ function findEntry<V extends SchemaEntry["version"], K extends SchemaEntry["type
 }
 type ParseResult<E extends SchemaEntry = SchemaEntry> = E extends unknown
   ? {
-    version: E["version"];
-    type: E["type"];
-    data: ReturnType<E["transformer"]>;
-    success: true;
-  }
+      version: E["version"];
+      type: E["type"];
+      data: ReturnType<E["transformer"]>;
+      success: true;
+    }
   : never;
 
 //TO-DO Raise more user-friendly error messages - use zod-validation-error?
