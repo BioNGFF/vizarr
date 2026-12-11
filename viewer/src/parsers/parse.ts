@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { log } from "../logger";
 
-import { v01, v02, v03, v04, v05, v06 } from "zod-ome-ngff";
+import { v01, v02, v03, v04, v05, v06, v09 } from "zod-ome-ngff";
 import { narrowVersionAndType } from "./shallow-parse";
 import {
   transformImagev01,
@@ -13,7 +13,18 @@ import {
   transformImagev06,
 } from "./transformers/ImageTransformers";
 
-export type Versions = "0.1" | "0.2" | "0.3" | "0.4" | "0.5" | "0.6" | "0.6" | "0.6.dev3";
+export type Versions =
+  | "0.1"
+  | "0.2"
+  | "0.3"
+  | "0.4"
+  | "0.5"
+  | "0.6"
+  | "0.6"
+  | "0.6.dev3"
+  | "0.9"
+  | "0.9dev1"
+  | "0.9dev2";
 export type ImageTypes = "image" | "well" | "plate" | "labels" | "label" | "scene" | "bf2Raw";
 
 const LabelsSchemav04 = z.object({
@@ -77,6 +88,14 @@ const schemaList = [
   schemaEntry("0.6.dev3", "label", v06.LabelSchema, transformImagev06),
   schemaEntry("0.6.dev3", "labels", LabelsSchemav05, transformImagev06),
   schemaEntry("0.6.dev3", "scene", v06.SceneSchema, transformImagev06),
+
+  schemaEntry("0.9", "image", v09.ImageSchema, transformImagev06),
+  schemaEntry("0.6.dev3", "well", v09.WellSchema, transformImagev06),
+  schemaEntry("0.6.dev3", "plate", v09.PlateSchema, transformImagev06),
+  schemaEntry("0.6.dev3", "bf2Raw", v09.Bf2RawSchema, transformImagev06),
+  schemaEntry("0.6.dev3", "label", v09.LabelSchema, transformImagev06),
+  schemaEntry("0.6.dev3", "labels", LabelsSchemav05, transformImagev06),
+  schemaEntry("0.6.dev3", "scene", v09.SceneSchema, transformImagev06),
 ] as const;
 
 type SchemaEntry = (typeof schemaList)[number];
@@ -88,11 +107,11 @@ function findEntry<V extends SchemaEntry["version"], K extends SchemaEntry["type
 }
 type ParseResult<E extends SchemaEntry = SchemaEntry> = E extends unknown
   ? {
-      version: E["version"];
-      type: E["type"];
-      data: ReturnType<E["transformer"]>;
-      success: true;
-    }
+    version: E["version"];
+    type: E["type"];
+    data: ReturnType<E["transformer"]>;
+    success: true;
+  }
   : never;
 
 //TO-DO Raise more user-friendly error messages - use zod-validation-error?
