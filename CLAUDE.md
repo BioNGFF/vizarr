@@ -78,12 +78,14 @@ Do not commit unless asked. The user reviews before anything is recorded.
 
 ```
 pnpm dev          the app at http://localhost:5173
+pnpm docs:dev     the API docs at http://localhost:8080, rebuilt as you edit
 pnpm test         the offline suite
 pnpm test:remote  the corpus, which reads real images over the network
 pnpm check        typecheck, which builds the libraries first
 pnpm lint         biome ci
 pnpm fix          biome check --write
 pnpm build        all packages
+pnpm build:docs   the API site into docs/build
 ```
 
 Run `pnpm check` and `pnpm lint` before handing work over. `pnpm check` is the slow
@@ -95,19 +97,39 @@ one and catches what the tests do not.
 generates, no network at all. It is what CI runs, and it takes about 15 seconds.
 
 **`pnpm test:remote` is the corpus**, which reads real images from IDR and elsewhere.
-It is slow, and it fails when a server we do not control is slow or down, so it is
-opt-in and CI does not run it. A test that needs a server we do not run belongs in
+It fails when a server we do not control is slow or down, so it stays out of
+`pnpm test` and out of `ci.yml`. A test that needs a server we do not run belongs in
 `tests/remote/`.
+
+**The corpus runs on pull requests into `main`**, through
+`.github/workflows/remote_tests.yml`, and a failure blocks the merge. In practice that
+pull request is the `dev` to `main` Release PR, so the corpus checks a release before it
+happens, and runs again on every merge into `dev` because each one updates that pull
+request. It never runs inside the release itself.
+
+**Which images it reads is set by `testable` in `fixtures/generic/*.yaml`.**
+`images.test.js` only reads fixtures marked `testable: true`. There are deliberately
+few of them: one for each type and version combination worth testing, plus at least one
+zipped fixture, one with labels and one with transformations. Turning more on makes the
+run slower and more likely to time out. A fixture that passes is rewritten with
+`testable: true`, but a fixture set to `false` never runs, so it is never switched back.
 
 That split is not cosmetic. While the corpus ran by default it took the *deploy* down
 twice — releases 1.4.0 and 1.4.1 both failed on a closed socket to EBI, in a workflow
-whose job was to publish a build that had already passed. Think twice before putting a
-fetch anywhere that has to succeed.
+whose job was to publish a build that had already passed. That is why it gates the pull
+request and not the publish. Think twice before putting a fetch anywhere that has to
+succeed.
 
 ## Things that are easy to get wrong
 
 - **`CONTRIBUTING.md` covers the same ground for outside contributors.** Keep the two
   in step; if you change the workflow here, change it there.
+- **`docs/rfcs/` holds a page per OME-NGFF RFC**, saying what the viewer does with that
+  metadata, where it deliberately departs from the spec, and which sample images and
+  tests cover it. Change what the viewer does with an RFC and the page changes in the
+  same pull request. The two sections worth the care are the ones a reader cannot get
+  from the specification: what vizarr actually does, and why it declines any part of it.
+  A new page goes in the `children` list and the support table in `docs/rfcs/index.md`.
 - **Versions in `package.json` are not edited by hand.** semantic-release owns them.
 - **`main` is the default branch**, so a `gh` command without an explicit base will
   target it. Pass `--base dev`.
