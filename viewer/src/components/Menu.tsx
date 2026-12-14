@@ -1,25 +1,90 @@
 import { Add, ChevronLeft, ChevronRight, Fullscreen, GitHub, HighlightAlt, PanTool, Remove } from "@mui/icons-material";
+import { ExpandMore } from "@mui/icons-material";
 import { Box, Divider, IconButton, Tooltip, Typography } from "@mui/material";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import * as React from "react";
 
-import { useReducer } from "react";
 import { version } from "../../../package.json";
 
 import { SourceDataContext, useViewState } from "../hooks";
-import { firstLayerFitAtom, interactionModeAtom, panelInsetAtom, sourceInfoAtom, sourceInfoAtomAtoms } from "../state";
+import { firstLayerFitAtom, interactionModeAtom, panelInsetAtom, sourceInfoAtomAtoms } from "../state";
 import { tokens } from "../theme";
 import { REPOSITORY_URL } from "../utils";
 import LayerController from "./LayerController";
 import VizarrLogo from "./VizarrLogo";
 
+/** Height of the fade at a scrollable edge, in CSS pixels. */
+const FADE = 14;
+
+/** Tallest the scroll area may get before the list starts scrolling. */
+const MAX_HEIGHT = 500;
+
+/**
+ * Vertical space the panel occupies outside the scroll area: the 5px top
+ * offset, the ~24px collapse button, 5px of bottom padding, and enough margin
+ * that the panel never sits flush against the bottom of the window.
+ *
+ * `dvh` rather than `vh` so a mobile browser's retracting URL bar doesn't push
+ * the panel off-screen.
+ */
+const PANEL_CHROME = 60;
+
+/**
+ * Tracks whether a scroll container has content hidden above or below.
+ *
+ * Observes the content wrapper as well as the container: collapsing a layer or
+ * adding a channel changes `scrollHeight` without resizing either the container
+ * or the window, so a resize listener alone would go stale.
+ */
+function useScrollOverflow() {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = React.useState({ up: false, down: false });
+
+  const sync = React.useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const { scrollTop, scrollHeight, clientHeight } = el;
+    // 1px of slack: fractional layout leaves scrollTop a hair short of the end.
+    const up = scrollTop > 1;
+    const down = scrollTop + clientHeight < scrollHeight - 1;
+    // Bail on an unchanged result; this runs on every scroll event.
+    setOverflow((prev) => (prev.up === up && prev.down === down ? prev : { up, down }));
+  }, []);
+
+  React.useEffect(() => {
+    sync();
+    const observer = new ResizeObserver(sync);
+    if (containerRef.current) observer.observe(containerRef.current);
+    if (contentRef.current) observer.observe(contentRef.current);
+    return () => observer.disconnect();
+  }, [sync]);
+
+  const scrollDown = React.useCallback(() => {
+    // Overlap by a fifth of a page so you keep your place across the jump.
+    const el = containerRef.current;
+    el?.scrollBy({ top: el.clientHeight * 0.8, behavior: "smooth" });
+  }, []);
+
+  return { containerRef, contentRef, onScroll: sync, scrollDown, ...overflow };
+}
+
+/** Masks out the edges that have more content behind them, and only those. */
+function edgeMask(up: boolean, down: boolean) {
+  if (!up && !down) return undefined;
+  const top = up ? `transparent 0, #000 ${FADE}px` : "#000 0";
+  const bottom = down ? `#000 calc(100% - ${FADE}px), transparent 100%` : "#000 100%";
+  return `linear-gradient(to bottom, ${top}, ${bottom})`;
+}
+
 /** Zoom applied per press of the zoom in/out buttons. */
 const ZOOM_STEP = 0.5;
 
 function Menu({ open, enableSelectTool = false }: { open?: boolean; enableSelectTool?: boolean }) {
-  const sourceInfo = useAtomValue(sourceInfoAtom);
   const sourceAtoms = useAtomValue(sourceInfoAtomAtoms);
-  const [hidden, toggle] = useReducer((v) => !v, !(open ?? true));
+  const [hidden, toggle] = React.useReducer((v) => !v, !(open ?? true));
+  const { containerRef, contentRef, onScroll, scrollDown, up, down } = useScrollOverflow();
+  const mask = edgeMask(up, down);
 
   // Measured rather than taken from the token, because the width is responsive and
   // animates as the panel collapses. Fitting an image reads this so the image lands in
@@ -67,7 +132,6 @@ function Menu({ open, enableSelectTool = false }: { open?: boolean; enableSelect
   };
   const railGroupButtonSx = { ...railButtonSx, width: "100%", border: 0, borderRadius: 0 };
   const railDividerSx = { borderBottom: `1px solid ${tokens.rail.border}` };
-
   return (
     <Box
       sx={{
@@ -129,26 +193,61 @@ function Menu({ open, enableSelectTool = false }: { open?: boolean; enableSelect
           <Divider />
           <Box
             sx={{
+              position: "relative",
               p: 1,
-              height: "100%",
+              flex: 1,
               minHeight: 0,
-              overflowX: "hidden",
-              overflowY: "auto",
-              "&::-webkit-scrollbar": {
-                width: "8px",
-              },
-              "&::-webkit-scrollbar-thumb": {
-                background: tokens.scrollbarThumb,
-                borderRadius: "8px",
-              },
-              scrollbarColor: `${tokens.scrollbarThumb} transparent`,
+              overflow: "hidden",
             }}
           >
-            {sourceAtoms.map((sourceAtom) => (
-              <SourceDataContext.Provider key={`${sourceAtom}`} value={sourceAtom}>
-                <LayerController />
-              </SourceDataContext.Provider>
-            ))}
+            <Box
+              ref={containerRef}
+              onScroll={onScroll}
+              sx={{
+                maxHeight: `min(${MAX_HEIGHT}px, calc(100dvh - ${PANEL_CHROME}px))`,
+                overflowX: "hidden",
+                overflowY: "auto",
+                "&::-webkit-scrollbar": { display: "none" },
+                scrollbarWidth: "none",
+                display: "flex",
+                flexDirection: "column",
+                maskImage: mask,
+                WebkitMaskImage: mask,
+              }}
+            >
+              <div ref={contentRef} style={{ display: "flex", flexDirection: "column" }}>
+                {sourceAtoms.map((sourceAtom) => (
+                  <SourceDataContext.Provider key={`${sourceAtom}`} value={sourceAtom}>
+                    <LayerController />
+                  </SourceDataContext.Provider>
+                ))}
+              </div>
+            </Box>
+            {down && (
+              <button
+                type="button"
+                aria-label="Scroll down for more layers"
+                onClick={scrollDown}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: FADE + 4,
+                  display: "flex",
+                  alignItems: "flex-end",
+                  justifyContent: "center",
+                  border: "none",
+                  padding: 0,
+                  background: "transparent",
+                  color: "rgba(255, 255, 255, 0.85)",
+                  cursor: "pointer",
+                  lineHeight: 0,
+                }}
+              >
+                <ExpandMore style={{ fontSize: 16 }} />
+              </button>
+            )}
           </Box>
         </Box>
       </Box>
