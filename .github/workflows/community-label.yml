@@ -1,0 +1,45 @@
+name: Community label
+
+# Labels issues opened by anyone outside the vizarr team, informs the 'Community Issues' 
+# view in the project board 
+# Maintainers defined at .github/maintainers.json, 
+
+on:
+  issues:
+    types:
+      - opened
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  label:
+    # Exclude bots
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout the maintainer list
+        uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/maintainers.json
+          sparse-checkout-cone-mode: false
+
+      - name: Label if the author is not a maintainer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+
+          is_maintainer=$(jq --arg author "${AUTHOR,,}" \
+            'any(.[]; (.github | ascii_downcase) == $author)' \
+            .github/maintainers.json)
+
+          if [ "$is_maintainer" = "true" ]; then
+            exit 0
+          fi
+
+          gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --add-label community
+
