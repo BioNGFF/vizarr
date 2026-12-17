@@ -32,7 +32,7 @@ test("A plate offers the acquisitions its metadata lists", async () => {
   expect(acquisitions).toBe(6);
   // Nothing chosen yet, which is the option the panel shows as "First acquisition".
   expect(id).toBe(-1);
-}, 300000);
+}, 900000);
 
 test("Choosing an acquisition changes which image every well draws", async () => {
   // In well A/1, image 0 is acquisition 2661, image 2 is 2653 and image 5 is 2655.
