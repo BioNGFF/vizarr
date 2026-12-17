@@ -1,8 +1,19 @@
 {
   "entryPointStrategy": "packages",
-  "entryPoints": ["./viewer", "./roi-selector"],
+  "entryPoints": ["./viewer", "./roi-selector", "./anndata-zarr"],
   "packageOptions": {
     "entryPoints": ["src/index.tsx"]
   },
+  "name": "Vizarr",
+  "titleLink": "https://biongff.github.io/vizarr/",
+  "favicon": "./assets/favicon.png",
+  "customCss": "./docs/viewer/theme.css",
+  "navigationLinks": {
+    "Viewer": "https://biongff.github.io/vizarr/",
+    "GitHub": "https://github.com/BioNGFF/vizarr"
+  },
+  "highlightLanguages": ["bash", "console", "css", "html", "javascript", "json", "jsx", "python", "tsx", "typescript"],
+  "treatWarningsAsErrors": true,
+  "projectDocuments": ["./docs/rfcs/index.md", "./docs/features/index.md"],
   "out": "./docs/build"
 }

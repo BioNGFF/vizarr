@@ -144,6 +144,12 @@ export type SourceData = {
   };
   model_matrix: Matrix4;
   axis_labels: string[];
+  /**
+   * The axes as the metadata declared them, carrying what `axis_labels` cannot: the
+   * type, the unit, and RFC-4 orientation. Absent for sources with no OME metadata to
+   * read, which is why callers must cope with it being undefined.
+   */
+  axes?: Ome.Axis[];
   onClick?: (e: OnClickData) => void;
   /**
    * The url of the image a grid cell stands for, for drilling into it.
@@ -223,6 +229,14 @@ export const endLoadAtom = atom(null, (_get, set) => {
  */
 export type InteractionMode = "pan" | "select";
 export const interactionModeAtom = atom<InteractionMode>("pan");
+
+/**
+ * Whether the overview of the whole image is shown in the corner.
+ *
+ * Off by default. It is a second view of everything already loaded, and an image small
+ * enough to see in one screen has nothing to be oriented within.
+ */
+export const overviewOnAtom = atom(false);
 
 /**
  * Append a warning, ignoring one that is already displayed, so it is only shown once.

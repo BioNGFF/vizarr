@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { log } from "../logger";
 
-import { v01, v02, v03, v04, v05, v06 } from "zod-ome-ngff";
+import { v01, v02, v03, v04, v05, v06, v09 } from "zod-ome-ngff";
 import { narrowVersionAndType } from "./shallow-parse";
 import {
   transformImagev01,
@@ -11,9 +11,10 @@ import {
   transformImagev04,
   transformImagev05,
   transformImagev06,
+  transformImagev09,
 } from "./transformers/ImageTransformers";
 
-export type Versions = "0.1" | "0.2" | "0.3" | "0.4" | "0.5" | "0.6" | "0.6" | "0.6.dev3";
+export type Versions = "0.1" | "0.2" | "0.3" | "0.4" | "0.5" | "0.6" | "0.6" | "0.6.dev3" | "0.9" | "0.9.dev2";
 export type ImageTypes = "image" | "well" | "plate" | "labels" | "label" | "scene" | "bf2Raw";
 
 const LabelsSchemav04 = z.object({
@@ -77,6 +78,22 @@ const schemaList = [
   schemaEntry("0.6.dev3", "label", v06.LabelSchema, transformImagev06),
   schemaEntry("0.6.dev3", "labels", LabelsSchemav05, transformImagev06),
   schemaEntry("0.6.dev3", "scene", v06.SceneSchema, transformImagev06),
+
+  schemaEntry("0.9", "image", v09.ImageSchema, transformImagev09),
+  schemaEntry("0.9", "well", v09.WellSchema, transformImagev09),
+  schemaEntry("0.9", "plate", v09.PlateSchema, transformImagev09),
+  schemaEntry("0.9", "bf2Raw", v09.Bf2RawSchema, transformImagev09),
+  schemaEntry("0.9", "label", v09.LabelSchema, transformImagev09),
+  schemaEntry("0.9", "labels", LabelsSchemav05, transformImagev09),
+  schemaEntry("0.9", "scene", v09.SceneSchema, transformImagev09),
+
+  schemaEntry("0.9.dev2", "image", v09.ImageSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "well", v09.WellSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "plate", v09.PlateSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "bf2Raw", v09.Bf2RawSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "label", v09.LabelSchema, transformImagev09),
+  schemaEntry("0.9.dev2", "labels", LabelsSchemav05, transformImagev09),
+  schemaEntry("0.9.dev2", "scene", v09.SceneSchema, transformImagev09),
 ] as const;
 
 type SchemaEntry = (typeof schemaList)[number];
