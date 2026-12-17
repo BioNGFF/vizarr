@@ -13,8 +13,8 @@ import {
   unionExtent,
   viewportCorners,
 } from "../overview";
-import { layerAtoms, navigateIntoAtom, overviewOnAtom, panelInsetAtom, sourceInfoAtom, viewportAtom } from "../state";
 import { scaleBarUnit } from "../scale-bar";
+import { layerAtoms, navigateIntoAtom, overviewOnAtom, panelInsetAtom, sourceInfoAtom, viewportAtom } from "../state";
 import theme, { tokens } from "../theme";
 import { fitImageToViewport, getLayerSize, resolveLoaderFromLayerProps } from "../utils";
 
