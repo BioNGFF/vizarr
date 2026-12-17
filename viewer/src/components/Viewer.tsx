@@ -14,12 +14,14 @@ import {
   viewportCorners,
 } from "../overview";
 import { layerAtoms, navigateIntoAtom, overviewOnAtom, panelInsetAtom, sourceInfoAtom, viewportAtom } from "../state";
+import { scaleBarUnit } from "../scale-bar";
 import theme, { tokens } from "../theme";
 import { fitImageToViewport, getLayerSize, resolveLoaderFromLayerProps } from "../utils";
 
 import type { DeckGLRef, OrthographicViewState, PickingInfo } from "deck.gl";
 import { type GrayscaleBitmapLayerPickingInfo, LabelLayer } from "../layers/label-layer";
 import type { ViewState, VizarrLayer } from "../state";
+import OrientationCompass from "./OrientationCompass";
 
 /**
  * Styling for deck.gl's tooltip, which is a plain DOM node outside the MUI tree and so
@@ -220,12 +222,21 @@ export default function Viewer({ additionalLayers = [], pluginCursor, onPluginCl
     const loader = resolveLoaderFromLayerProps(firstLayer.props);
     if (Array.isArray(loader) && loader?.[0]?.meta?.physicalSizes?.x) {
       const { size, unit } = loader[0].meta.physicalSizes.x;
+      const symbol = scaleBarUnit(unit);
+      // No bar rather than a wrong one. viv reads a unit it does not know as metres, so
+      // an image that declares none -- or declares feet -- would carry a bar that looks
+      // authoritative and is out by orders of magnitude.
+      if (!symbol) {
+        return layers;
+      }
       const scalebar = new ScaleBarLayer({
         id: "scalebar",
         size: size / firstLayer.props.modelMatrix[0],
-        unit: unit,
+        unit: symbol,
         viewState: viewState,
-        snap: false,
+        // Snapped, so the bar is a round length instead of whatever 5% of the viewport
+        // happens to measure. This is only safe because `symbol` is a unit viv can read.
+        snap: true,
       });
       return [...layers, scalebar];
     }
@@ -417,6 +428,7 @@ export default function Viewer({ additionalLayers = [], pluginCursor, onPluginCl
         }}
         onResize={({ width, height }: { width: number; height: number }) => setViewport({ width, height })}
       />
+      <OrientationCompass />
       {axisNavigationSnackbar}
     </>
   );

@@ -77,6 +77,9 @@ importers:
 
   anndata-zarr:
     dependencies:
+      '@biongff/vizarr':
+        specifier: workspace:*
+        version: link:../viewer
       '@emotion/react':
         specifier: ^11.14.0
         version: 11.14.0(@types/react@18.3.18)(react@18.3.1)
@@ -316,7 +319,7 @@ importers:
         version: 0.6.2
       zod-ome-ngff:
         specifier: github:biongff/zod-ome-ngff#dev
-        version: https://codeload.github.com/biongff/zod-ome-ngff/tar.gz/6305cf641dacf18afc1c902d25f6d6616ee1d1db(zod@3.21.0)
+        version: https://codeload.github.com/biongff/zod-ome-ngff/tar.gz/8d738e928c966ab253656b661e062ff6b7490fce(zod@3.21.0)
     devDependencies:
       '@types/node':
         specifier: ^24.3.0
@@ -2484,6 +2487,7 @@ packages:
   image-size@0.7.5:
     resolution: {integrity: sha512-Hiyv+mXHfFEP7LzUL/llg9RwFxxY+o9N3JVLIeG5E7iFIFAalxvRU9UZthBdYDEVnzHMgjnKJPPpay5BWf1g9g==}
     engines: {node: '>=6.9.0'}
+    deprecated: Please migrate to image-size@2.x
     hasBin: true
 
   immediate@3.0.6:
@@ -3883,8 +3887,8 @@ packages:
   zarrita@0.6.2:
     resolution: {integrity: sha512-8IV+2bWt5yiHNVK9GVEVK1tscpqDcJj8iz5cIKFOiWiWYUsK4V5njgMtnpkvKu6L7K+Og6zUShd8f+dwb6LvTA==}
 
-  zod-ome-ngff@https://codeload.github.com/biongff/zod-ome-ngff/tar.gz/6305cf641dacf18afc1c902d25f6d6616ee1d1db:
-    resolution: {tarball: https://codeload.github.com/biongff/zod-ome-ngff/tar.gz/6305cf641dacf18afc1c902d25f6d6616ee1d1db}
+  zod-ome-ngff@https://codeload.github.com/biongff/zod-ome-ngff/tar.gz/8d738e928c966ab253656b661e062ff6b7490fce:
+    resolution: {tarball: https://codeload.github.com/biongff/zod-ome-ngff/tar.gz/8d738e928c966ab253656b661e062ff6b7490fce}
     version: 0.3.0
     engines: {pnpm: ^9.0.0}
     peerDependencies:
@@ -7576,7 +7580,7 @@ snapshots:
       '@zarrita/storage': 0.1.4
       numcodecs: 0.3.2
 
-  zod-ome-ngff@https://codeload.github.com/biongff/zod-ome-ngff/tar.gz/6305cf641dacf18afc1c902d25f6d6616ee1d1db(zod@3.21.0):
+  zod-ome-ngff@https://codeload.github.com/biongff/zod-ome-ngff/tar.gz/8d738e928c966ab253656b661e062ff6b7490fce(zod@3.21.0):
     dependencies:
       zod: 3.21.0
 

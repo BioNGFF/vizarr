@@ -13,9 +13,7 @@
     "GitHub": "https://github.com/BioNGFF/vizarr"
   },
   "highlightLanguages": ["bash", "console", "css", "html", "javascript", "json", "jsx", "python", "tsx", "typescript"],
-  // A warning here means a documented type links to something that is not
-  // documented, which reaches the reader as a dead end. Pull requests build the
-  // docs, so these surface before they are published.
   "treatWarningsAsErrors": true,
+  "projectDocuments": ["./docs/rfcs/index.md", "./docs/features/index.md"],
   "out": "./docs/build"
 }
